@@ -1,0 +1,134 @@
+openapi: 3.0.3
+info:
+  title: AI Product Hypothesis Validator
+  version: 1.0.0
+servers:
+  - url: http://localhost:3001
+paths:
+  /healthz:
+    get:
+      summary: Liveness probe
+      responses:
+        "200":
+          description: OK
+  /readyz:
+    get:
+      summary: Readiness probe
+      responses:
+        "200":
+          description: Ready
+        "503":
+          description: Not ready
+  /sample-input:
+    get:
+      summary: Sample analyze request payload
+      responses:
+        "200":
+          description: Sample input returned
+  /v1/analyze:
+    post:
+      summary: Analyze a product hypothesis against evidence
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnalyzeRequest"
+      responses:
+        "200":
+          description: Analysis generated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalyzeResponse"
+        "400":
+          description: Invalid request payload
+        "502":
+          description: AI provider error
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: x-api-key
+  schemas:
+    Metric:
+      type: object
+      properties:
+        name:
+          type: string
+        baseline:
+          type: number
+        current:
+          type: number
+        target:
+          type: number
+        unit:
+          type: string
+      required: [name]
+    AnalyzeRequest:
+      type: object
+      properties:
+        hypothesis:
+          type: string
+        evidence:
+          type: array
+          items:
+            type: string
+        metrics:
+          type: array
+          items:
+            $ref: "#/components/schemas/Metric"
+        decision_options:
+          type: array
+          items:
+            type: string
+        context:
+          type: string
+      required: [hypothesis, evidence]
+    Analysis:
+      type: object
+      properties:
+        verdict:
+          type: string
+          enum: [support, mixed, not_supported]
+        confidence:
+          type: number
+          minimum: 0
+          maximum: 100
+        key_signals:
+          type: array
+          items:
+            type: string
+        risks:
+          type: array
+          items:
+            type: string
+        recommended_decision:
+          type: string
+        next_experiments:
+          type: array
+          items:
+            type: string
+        analysis_automation_opportunities:
+          type: array
+          items:
+            type: string
+      required:
+        - verdict
+        - confidence
+        - key_signals
+        - risks
+        - recommended_decision
+        - next_experiments
+        - analysis_automation_opportunities
+    AnalyzeResponse:
+      type: object
+      properties:
+        request_id:
+          type: string
+        analysis:
+          $ref: "#/components/schemas/Analysis"
+      required: [request_id, analysis]
